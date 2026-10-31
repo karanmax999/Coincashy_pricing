@@ -1,0 +1,216 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TRADER
+  SALES
+  COMPLIANCE
+  ADMIN
+}
+
+enum KycStatus {
+  VERIFIED
+  PENDING
+  ENHANCED_DUE_DILIGENCE
+  REJECTED
+  EXPIRED
+}
+
+enum KybStatus {
+  VERIFIED
+  IN_REVIEW
+  ACTION_REQUIRED
+  EXEMPT
+  NOT_SUBMITTED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  PROHIBITED
+}
+
+enum FlowType {
+  FIAT_TO_CRYPTO
+  CRYPTO_TO_FIAT
+  CRYPTO_TO_CRYPTO
+  FIAT_TO_FIAT
+}
+
+enum QuoteStatus {
+  DRAFT
+  INDICATIVE
+  SENT
+  FIRM
+  ACCEPTED
+  SETTLING
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+enum RateSource {
+  FRANKFURTER
+  COINGECKO
+  LP_OVERRIDE
+  MANUAL_OVERRIDE
+  BENCHMARK_ECB
+}
+
+model User {
+  id            String       @id @default(uuid())
+  email         String       @unique
+  name          String
+  role          Role         @default(SALES)
+  avatarUrl     String?
+  isActive      Boolean      @default(true)
+  createdQuotes Quote[]      @relation("QuoteCreator")
+  approvedQuotes Quote[]     @relation("QuoteApprover")
+  auditLogs     AuditLog[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Client {
+  id               String       @id @default(uuid())
+  clientCode       String       @unique // e.g. CL-ALPHA-01
+  name             String
+  entityType       String       // Institutional / Corporate / Family Office / High-Net-Worth
+  jurisdiction     String       // e.g. Poland, Germany, UAE, Singapore
+  kycStatus        KycStatus    @default(PENDING)
+  kybStatus        KybStatus    @default(NOT_SUBMITTED)
+  riskLevel        RiskLevel    @default(LOW)
+  maxTicketUsd     Decimal      @default(5000000)
+  settlementEmail  String?
+  telegramHandle   String?
+  notes            String?
+  quotes           Quote[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model VolumeTier {
+  id               String       @id @default(uuid())
+  tierIndex        Int          @unique // 0 to 4
+  name             String       // Below $100K, $100K–$500K, etc.
+  minUsd           Decimal
+  maxUsd           Decimal
+  defaultSpreadBps Int          @default(40) // basis points (0.40% = 40 bps)
+  updatedAt        DateTime     @updatedAt
+}
+
+model SettlementRail {
+  id               String       @id @default(uuid())
+  code             String       @unique // e.g. SEPA_INSTANT, ELIXIR, FEDWIRE, PIX
+  name             String       // SEPA Instant, Elixir, Fedwire
+  currency         String       // EUR, PLN, USD, etc.
+  countryCode      String
+  railType         String       // Local Clearing / RTGS / Instant / Blockchain
+  cutoffTimeUtc    String?
+  settlementSpeed  String       // Seconds, Same Day, T+1
+  feeFixedUsd      Decimal      @default(0)
+  feeBps           Int          @default(0)
+  isActive         Boolean      @default(true)
+  quotes           Quote[]
+}
+
+model Quote {
+  id                 String       @id // CC-YYYYMMDD-XXXXXX
+  clientId           String
+  client             Client       @relation(fields: [clientId], references: [id])
+  flow               FlowType
+  pair               String       // e.g. PLN/USDT, USDT/EUR, USDT/BTC
+  side               String       // BUY or SELL
+  sourceCurrency     String
+  targetCurrency     String
+  sourceAmount       Decimal
+  targetAmount       Decimal
+  notionalUsd        Decimal
+  
+  // Tiers and pricing breakdown
+  tierId             String?
+  midMarketRate      Decimal      @db.Decimal(18, 8)
+  deskSpreadBps      Int          // spread in basis points
+  traderMarginBps    Int          @default(0) // trader adjustment in basis points
+  railFeeUsd         Decimal      @default(0)
+  finalClientRate    Decimal      @db.Decimal(18, 8)
+  clientNetPayout    Decimal      @db.Decimal(18, 8)
+  deskExpectedRevUsd Decimal      @default(0)
+  
+  // State and lifecycle
+  status             QuoteStatus  @default(DRAFT)
+  expiresAt          DateTime?
+  rateSource         RateSource   @default(FRANKFURTER)
+  rateTimestamp      DateTime     @default(now())
+  
+  // Settlement & Compliance
+  railId             String?
+  rail               SettlementRail? @relation(fields: [railId], references: [id])
+  deliveryEstimate   String?
+  complianceFlags    String[]     @default([]) // e.g. RESTRICTED_CURRENCY, MISSING_KYB, LARGE_TICKET_APPROVAL
+  
+  // Actor tracking
+  createdById        String
+  createdBy          User         @relation("QuoteCreator", fields: [createdById], references: [id])
+  approvedById       String?
+  approvedBy         User?        @relation("QuoteApprover", fields: [approvedById], references: [id])
+  
+  events             QuoteEvent[]
+  auditLogs          AuditLog[]
+  
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([clientId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model QuoteEvent {
+  id         String       @id @default(uuid())
+  quoteId    String
+  quote      Quote        @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  fromStatus QuoteStatus?
+  toStatus   QuoteStatus
+  note       String?
+  metadata   Json?
+  createdAt  DateTime     @default(now())
+
+  @@index([quoteId])
+}
+
+model AuditLog {
+  id         String       @id @default(uuid())
+  quoteId    String?
+  quote      Quote?       @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String       // STATUS_CHANGE, SPREAD_ADJUSTMENT, LP_OVERRIDE, MANAGER_APPROVAL, QUOTE_LOCK
+  details    String
+  prevValue  String?
+  newValue   String?
+  ipAddress  String?
+  createdAt  DateTime     @default(now())
+
+  @@index([quoteId])
+  @@index([userId])
+}
+
+model DeskSetting {
+  id                         String   @id @default("default")
+  managerApprovalThresholdBps Int     @default(25) // Discounts exceeding 25 bps require manager signoff
+  defaultFirmExpirySeconds   Int      @default(30) // 30s firm quote countdown
+  autoRefreshRatesSeconds    Int      @default(30) // Cache TTL 30s
+  allowNegativeSpread        Boolean  @default(false)
+  updatedAt                  DateTime @updatedAt
+}
