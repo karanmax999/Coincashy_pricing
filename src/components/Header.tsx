@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, Table2, ShieldCheck, Zap } from 'lucide-react';
+import { Layers, Table2, ShieldCheck } from 'lucide-react';
 
 interface HeaderProps {
   activeTab: 'calculator' | 'matrix';
@@ -10,16 +10,15 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
   return (
     <header className="header-bar">
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'radial-gradient(circle, #3E63DD 0%, #0000FF 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 20px rgba(62,99,221,0.4)', flexShrink: 0 }}>
-          <Zap size={20} color="#FFFFFF" />
-        </div>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <h1 className="font-display" style={{ fontSize: '1.2rem', fontWeight: 700, letterSpacing: '-0.02em', color: '#FFFFFF' }}>COINCASHY</h1>
-            <span style={{ fontSize: '0.68rem', padding: '2px 6px', background: 'rgba(226,184,102,0.15)', color: 'var(--gold)', border: '1px solid rgba(226,184,102,0.3)', borderRadius: '4px', fontWeight: 600 }}>PRICING DESK</span>
-          </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--dim)', margin: 0 }}>Institutional OTC & Cross-Border Matrix v2.1</p>
-        </div>
+        <img
+          src="./media/logo-white.png"
+          alt="Coincashy"
+          style={{ height: '26px', width: 'auto', display: 'block', objectFit: 'contain' }}
+          onError={(e) => {
+            e.currentTarget.src = '/media/logo-white.png';
+          }}
+        />
+        <span style={{ fontSize: '0.68rem', padding: '2px 6px', background: 'rgba(226,184,102,0.15)', color: 'var(--gold)', border: '1px solid rgba(226,184,102,0.3)', borderRadius: '4px', fontWeight: 600 }}>PRICING DESK</span>
       </div>
 
       <div className="header-tabs" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--vault-3)', padding: '4px', borderRadius: '10px', border: '1px solid var(--line)' }}>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, RefreshCw, Layers, Table2, ListFilter, SlidersHorizontal, UserCheck } from 'lucide-react';
+import { RefreshCw, Layers, Table2, ListFilter, SlidersHorizontal, UserCheck } from 'lucide-react';
 import { UserRole } from '../domain/types';
 
 interface HeaderProps {
@@ -18,16 +18,22 @@ export const InstitutionalHeader: React.FC<HeaderProps> = ({
   return (
     <header className="header-bar" style={{ paddingBottom: '16px', borderBottom: '1px solid var(--line)', marginBottom: '18px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'radial-gradient(circle, #3E63DD 0%, #0000FF 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 20px rgba(62,99,221,0.4)', flexShrink: 0 }}>
-          <ShieldCheck size={22} color="#FFFFFF" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <img
+            src="./media/logo-white.png"
+            alt="Coincashy"
+            style={{ height: '28px', width: 'auto', display: 'block', objectFit: 'contain' }}
+            onError={(e) => {
+              e.currentTarget.src = '/media/logo-white.png';
+            }}
+          />
+          <span style={{ fontSize: '0.68rem', padding: '2px 7px', background: 'rgba(226,184,102,0.15)', color: 'var(--gold)', border: '1px solid rgba(226,184,102,0.3)', borderRadius: '4px', fontWeight: 700 }}>
+            OTC RFQ DESK
+          </span>
         </div>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h1 className="font-display" style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#FFFFFF' }}>COINCASHY</h1>
-            <span style={{ fontSize: '0.68rem', padding: '2px 7px', background: 'rgba(226,184,102,0.15)', color: 'var(--gold)', border: '1px solid rgba(226,184,102,0.3)', borderRadius: '4px', fontWeight: 700 }}>OTC RFQ DESK</span>
-          </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--dim)', margin: 0 }}>Institutional Multi-Asset Quoting & Execution System</p>
-        </div>
+        <p style={{ fontSize: '0.75rem', color: 'var(--dim)', margin: 0, borderLeft: '1px solid var(--line)', paddingLeft: '12px' }}>
+          Institutional Multi-Asset Quoting & Execution System
+        </p>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--vault-3)', padding: '4px', borderRadius: '10px', border: '1px solid var(--line)' }}>
